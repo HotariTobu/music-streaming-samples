@@ -23,6 +23,16 @@ const TOKEN_CHECK_INTERVAL = 1000 * 60;
 // const TOKEN_CHECK_INTERVAL = 1000 * 60 * 5; // 5 minute
 const TOKEN_THRESHOLD = TOKEN_CHECK_INTERVAL * 2
 
+const RESTORE_STATE_KEY = "musickit_restore_state";
+
+const restoreStateSchema = z.object({
+  volume: z.number().min(0).max(1),
+  songIds: z.array(z.string()),
+  queuePosition: z.number().int().nonnegative(),
+  currentTime: z.number().nonnegative(),
+  shouldResume: z.boolean(),
+});
+
 const getTokenResponseSchema = z.union([
   z.object({
     token: z.string(),
@@ -62,6 +72,26 @@ export function MusicKitProvider({ children }: { children: ReactNode }) {
       ref.current.tokenExpiresAt = expiresAt
 
       console.log("[MusicKit] Configured successfully");
+
+      // Restore state if saved from previous session
+      const savedState = localStorage.getItem(RESTORE_STATE_KEY);
+      if (savedState) {
+        localStorage.removeItem(RESTORE_STATE_KEY);
+        const state = restoreStateSchema.parse(JSON.parse(savedState));
+        console.log("[MusicKit] Restoring state:", state);
+
+        if (state.songIds.length > 0) {
+          musicKit.volume = state.volume;
+          await musicKit.setQueue({ songs: state.songIds });
+          await musicKit.changeToMediaAtIndex(state.queuePosition);
+          await musicKit.seekToTime(state.currentTime);
+          if (state.shouldResume) {
+            await musicKit.play();
+          }
+          console.log("[MusicKit] State restored");
+        }
+      }
+
       return musicKit
 
     } catch (err) {
@@ -76,34 +106,27 @@ export function MusicKitProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const reconfigure = useCallback(async () => {
-    console.log("[MusicKit] Reconfiguring...");
+  const reconfigure = useCallback((shouldResume: boolean) => {
+    console.log("[MusicKit] Reconfiguring via reload...");
     if (!musicKit) {
       throw new Error("MusicKit not configured")
+    }
+
+    const queueItems = musicKit.queue?.items ?? [];
+    const restoreState: z.infer<typeof restoreStateSchema> = {
+      volume: musicKit.volume ?? 1,
+      songIds: queueItems
+        .filter((item) => item.type === "songs" || item.type === "song")
+        .map((item) => item.id),
+      queuePosition: musicKit.queue?.position ?? 0,
+      currentTime: Math.max(0, musicKit.currentPlaybackTime ?? 0),
+      shouldResume,
     };
 
-    // a. Capture restore data
-    const volume = musicKit.volume ?? 1;
-    const queueItems = musicKit.queue?.items ?? [];
-    const queuePosition = musicKit.queue?.position ?? 0;
-    const currentTime = musicKit.currentPlaybackTime ?? 0;
+    console.log("[MusicKit] Saving state for restore:", restoreState);
+    localStorage.setItem(RESTORE_STATE_KEY, JSON.stringify(restoreState));
 
-    const songIds = queueItems
-      .filter((item) => item.type === "songs" || item.type === "song")
-      .map((item) => item.id);
-
-    console.log("[MusicKit] Captured:", { volume, queuePosition, currentTime, queueLength: songIds.length });
-
-    // b. Reconfigure
-    await musicKit.stop()
-    const newMusicKit = await configure()
-
-    // c. Restore
-    newMusicKit.volume = volume;
-    await newMusicKit.setQueue({ songs: songIds });
-    await newMusicKit.changeToMediaAtIndex(queuePosition);
-    await newMusicKit.seekToTime(currentTime);
-    console.log("[MusicKit] Restored");
+    location.reload();
   }, [musicKit]);
 
   useEffect(() => {
@@ -115,7 +138,7 @@ export function MusicKitProvider({ children }: { children: ReactNode }) {
     console.log("[MusicKit] Reconfigure trigger registration", musicKit)
     if (!musicKit) return
 
-    const triggerReconfigure = async ({ state }: { state: MusicKit.PlaybackStates }) => {
+    const triggerReconfigure = ({ state }: { state: MusicKit.PlaybackStates }) => {
       const { isReconfigurationRequired, isReconfiguring } = ref.current
       if (!isReconfigurationRequired || isReconfiguring) return;
 
@@ -131,26 +154,12 @@ export function MusicKitProvider({ children }: { children: ReactNode }) {
         case MusicKit.PlaybackStates.seeking:
         case MusicKit.PlaybackStates.waiting:
         case MusicKit.PlaybackStates.stalled:
+          ref.current.isReconfiguring = false
           return
       }
 
       console.log("[MusicKit] Triggering reconfigure, state:", state);
-      try {
-        await reconfigure();
-      } catch (err) {
-        console.error("[MusicKit] Reconfiguration failed", err)
-      }
-
-      switch (state) {
-        case MusicKit.PlaybackStates.ended:
-          console.log("[MusicKit] Resuming playback after ended");
-          await musicKit.play();
-          break;
-      }
-
-      ref.current.isReconfigurationRequired = false
-      ref.current.isReconfiguring = false
-      console.log("[MusicKit] Reconfiguration complete");
+      reconfigure(state === MusicKit.PlaybackStates.ended);
     }
 
     musicKit.addEventListener("playbackStateWillChange", triggerReconfigure);
@@ -174,7 +183,7 @@ export function MusicKitProvider({ children }: { children: ReactNode }) {
     console.log("[MusicKit] Token refresh polling", musicKit, TOKEN_CHECK_INTERVAL)
     if (!musicKit) return
 
-    const checkAndRefresh = async () => {
+    const checkAndRefresh = () => {
       const playingStateSet = new Set([
         MusicKit.PlaybackStates.loading,
         MusicKit.PlaybackStates.playing,
@@ -194,11 +203,7 @@ export function MusicKitProvider({ children }: { children: ReactNode }) {
         ref.current.isReconfigurationRequired = true
       } else {
         console.log("[MusicKit] Token refresh now");
-        try {
-          await reconfigure();
-        } catch (err) {
-          console.error("Reconfiguration failed", err)
-        }
+        reconfigure(false);
       }
     };
 
