@@ -9,6 +9,7 @@ bun install
 To start a development server:
 
 ```bash
+cp .env.example .env
 bun dev
 ```
 

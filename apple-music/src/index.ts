@@ -29,6 +29,7 @@ const ALLOWED_ORIGINS = new Set([
   `http://localhost:${port}`,
   `http://127.0.0.1:${port}`,
   ...(localIP ? [`http://${localIP}:${port}`] : []),
+  ...(Bun.env.PUBLIC_ORIGIN ? Bun.env.PUBLIC_ORIGIN.split(",").map((origin) => origin.trim()) : []),
 ]);
 
 function isAllowedOrigin(origin: string | null): boolean {
