@@ -39,6 +39,12 @@ Each subproject has its own CLAUDE.md with detailed guidance.
 - `llms-txt/` - API documentation for LLM consumption (each folder has index.md)
   - `apple-music-api/` - MusicKit JS v3 documentation
 
+## Mobile debugging & HTTPS
+
+**Log forwarding** — Each `<sample>/src/frontend.tsx` side-effect imports `./lib/debug-logger`, which forwards browser-side errors and `fetch` traces to the server console via Bun's `development.console: true` (set in each `<sample>/src/index.ts`). These samples have no production build.
+
+**HTTPS for LAN access** — `apple-music` (MusicKit) and `spotify` (Web Playback SDK) need a secure context for DRM playback; `youtube-music` is API-key only. Use `mkcert` to mint a locally-trusted cert, pass it to `Bun.serve` via `tls`, and trust the same CA on the mobile device.
+
 ## Rules
 
 - At session start, check recent commits to understand current progress
