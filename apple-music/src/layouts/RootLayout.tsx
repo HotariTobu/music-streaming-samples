@@ -39,7 +39,11 @@ const getCredentialResponseSchema = z.object({
 })
 
 export function RootLayout() {
-  const { data: isCredentialConfigured, error: credentialError } = useQuery({
+  const {
+    data: isCredentialConfigured,
+    error: credentialError,
+    isLoading: isCredentialLoading,
+  } = useQuery({
     queryKey: ["/api/credentials"],
     queryFn: async ({queryKey}) => {
       const res = await fetch(queryKey[0]!)
@@ -89,6 +93,20 @@ export function RootLayout() {
 
       console.error("[MusicKit] Authorization failed", err)
     }
+  }
+
+  if (isCredentialLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
+        <div className="text-center">
+          <Music className="h-16 w-16 mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Loading credentials...</p>
+        </div>
+      </div>
+    );
   }
 
   // Not configured - show credentials form

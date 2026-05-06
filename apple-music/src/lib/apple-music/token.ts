@@ -20,28 +20,49 @@ interface TokenResult {
   expiresAt: Date;
 }
 
-// In-memory credential store (volatile - lost on restart)
-let storedCredentials: AppleCredentials | null = null;
+function normalizePrivateKey(privateKey: string): string {
+  return privateKey.replace(/\\n/g, "\n");
+}
+
+function getEnvCredentials(): AppleCredentials | null {
+  const teamId = Bun.env.APPLE_MUSIC_TEAM_ID;
+  const keyId = Bun.env.APPLE_MUSIC_KEY_ID;
+  const privateKey = Bun.env.APPLE_MUSIC_PRIVATE_KEY;
+
+  if (!teamId || !keyId || !privateKey) return null;
+
+  return {
+    teamId,
+    keyId,
+    privateKey: normalizePrivateKey(privateKey),
+  };
+}
+
+// In-memory credential store (volatile - lost on restart). Env credentials are used as fallback.
+let storedCredentials: AppleCredentials | null = getEnvCredentials();
 
 /**
  * Store credentials in memory
  */
 export function setCredentials(credentials: AppleCredentials): void {
-  storedCredentials = credentials;
+  storedCredentials = {
+    ...credentials,
+    privateKey: normalizePrivateKey(credentials.privateKey),
+  };
 }
 
 /**
  * Check if credentials are configured
  */
 export function hasCredentials(): boolean {
-  return storedCredentials !== null;
+  return getCredentials() !== null;
 }
 
 /**
  * Get stored credentials
  */
 export function getCredentials(): AppleCredentials | null {
-  return storedCredentials;
+  return storedCredentials ?? getEnvCredentials();
 }
 
 /**
