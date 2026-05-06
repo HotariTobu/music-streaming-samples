@@ -303,6 +303,267 @@ await music.api.music('/v1/storefronts', { ids: ['us', 'jp'] });
 
 ---
 
+## Response Schemas
+
+Actual response shapes observed from the Apple Music API via `api.music()`. All responses are wrapped in the `data` property of the resolved promise (i.e., `const { data } = await music.api.music(...)`).
+
+### Search Response
+
+Endpoint: `GET /v1/catalog/{storefront}/search`
+
+```json
+{
+  "results": {
+    "<type>": {
+      "href": "/v1/catalog/jp/search?limit=1&term=Beatles&types=songs",
+      "next": "/v1/catalog/jp/search?offset=1&term=Beatles&types=songs",
+      "data": [
+        {
+          "id": "1441164738",
+          "type": "songs",
+          "href": "/v1/catalog/jp/songs/1441164738",
+          "attributes": { "..." : "see Song Attributes" }
+        }
+      ]
+    }
+  },
+  "meta": {
+    "results": {
+      "order": ["songs"],
+      "rawOrder": ["songs"]
+    }
+  }
+}
+```
+
+The `results` object keys match the requested `types` parameter (`songs`, `playlists`, etc.).
+
+### Song Attributes
+
+```json
+{
+  "albumName": "Help!",
+  "artistName": "ビートルズ",
+  "artwork": {
+    "bgColor": "f6f6f6",
+    "height": 3000,
+    "width": 3000,
+    "textColor1": "042437",
+    "textColor2": "043048",
+    "textColor3": "344e5d",
+    "textColor4": "34586b",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/.../{w}x{h}bb.jpg"
+  },
+  "composerName": "ジョン・レノン & ポール・マッカートニー",
+  "discNumber": 1,
+  "durationInMillis": 125667,
+  "genreNames": ["ロック", "ミュージック"],
+  "hasLyrics": true,
+  "isAppleDigitalMaster": true,
+  "isrc": "GBAYE0601477",
+  "name": "イエスタデイ (2009 - Remaster)",
+  "playParams": { "id": "1441164805", "kind": "song" },
+  "previews": [
+    { "url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview.../....m4a" }
+  ],
+  "releaseDate": "1965-08-06",
+  "trackNumber": 13,
+  "url": "https://music.apple.com/jp/album/..."
+}
+```
+
+**Note:** The `artwork.url` contains `{w}` and `{h}` placeholders that must be replaced with the desired dimensions (e.g., `200x200`).
+
+### Songs by ID Response
+
+Endpoint: `GET /v1/catalog/{storefront}/songs?ids=...`
+
+```json
+{
+  "data": [
+    {
+      "id": "1441164805",
+      "type": "songs",
+      "href": "/v1/catalog/jp/songs/1441164805",
+      "attributes": { "...": "see Song Attributes" },
+      "relationships": {
+        "albums": {
+          "href": "/v1/catalog/jp/songs/1441164805/albums",
+          "data": [{ "id": "1441164524", "type": "albums", "href": "..." }]
+        },
+        "artists": {
+          "href": "/v1/catalog/jp/songs/1441164805/artists",
+          "data": [{ "id": "136975", "type": "artists", "href": "..." }]
+        }
+      }
+    }
+  ]
+}
+```
+
+### Playlist Attributes
+
+```json
+{
+  "artwork": { "...": "same structure as Song artwork" },
+  "curatorName": "Apple Music ポップ",
+  "isChart": false,
+  "lastModifiedDate": "2025-01-03T04:50:29Z",
+  "name": "ポップ ヒッツ：2024年",
+  "playParams": {
+    "id": "pl.f2ced88c99434a1785a2e343c7e116da",
+    "kind": "playlist",
+    "versionHash": "562bbb..."
+  },
+  "playlistType": "editorial",
+  "url": "https://music.apple.com/jp/playlist/..."
+}
+```
+
+### Playlist Tracks Response
+
+Endpoint: `GET /v1/catalog/{storefront}/playlists/{id}/tracks`
+
+```json
+{
+  "next": "/v1/catalog/jp/playlists/{id}/tracks?offset=1",
+  "data": [
+    {
+      "id": "1691699836",
+      "type": "songs",
+      "href": "/v1/catalog/jp/songs/1691699836",
+      "attributes": { "...": "see Song Attributes" }
+    }
+  ]
+}
+```
+
+### Storefront Response
+
+Endpoint: `GET /v1/storefronts` or `GET /v1/me/storefront`
+
+```json
+{
+  "data": [
+    {
+      "id": "jp",
+      "type": "storefronts",
+      "href": "/v1/storefronts/jp",
+      "attributes": {
+        "defaultLanguageTag": "ja",
+        "explicitContentPolicy": "allowed",
+        "name": "Japan",
+        "supportedLanguageTags": ["ja", "en-US"]
+      }
+    }
+  ]
+}
+```
+
+### Account Response
+
+Endpoint: `GET /v1/me/account?meta=subscription`
+
+```json
+{
+  "data": [
+    {
+      "id": "me",
+      "type": "accounts",
+      "href": "/v1/me/account",
+      "attributes": {
+        "restrictions": {}
+      }
+    }
+  ],
+  "meta": {
+    "subscription": {
+      "active": true,
+      "storefront": "jp"
+    }
+  }
+}
+```
+
+### Library Playlists Response
+
+Endpoint: `GET /v1/me/library/playlists`
+
+```json
+{
+  "next": "/v1/me/library/playlists?offset=1",
+  "data": [
+    {
+      "id": "p.aJe0MbxCEdxMOJa",
+      "type": "library-playlists",
+      "href": "/v1/me/library/playlists/p.aJe0MbxCEdxMOJa",
+      "attributes": {
+        "canEdit": true,
+        "dateAdded": "1970-01-01T00:00:00Z",
+        "hasCatalog": false,
+        "isPublic": false,
+        "lastModifiedDate": "2024-10-20T07:05:14Z",
+        "name": "d-I",
+        "playParams": {
+          "id": "p.aJe0MbxCEdxMOJa",
+          "isLibrary": true,
+          "kind": "playlist"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "total": 98
+  }
+}
+```
+
+**Note:** Library playlists do not include `artwork` by default. The `playParams.isLibrary` field distinguishes library items from catalog items.
+
+### Library Playlist Tracks Response
+
+Endpoint: `GET /v1/me/library/playlists/{id}/tracks`
+
+```json
+{
+  "next": "/v1/me/library/playlists/{id}/tracks?offset=1",
+  "data": [
+    {
+      "id": "i.JL1YX0NSbWYO4Gr",
+      "type": "library-songs",
+      "href": "/v1/me/library/songs/i.JL1YX0NSbWYO4Gr",
+      "attributes": {
+        "albumName": "...",
+        "artistName": "...",
+        "discNumber": 1,
+        "durationInMillis": 235840,
+        "genreNames": ["Soundtrack"],
+        "hasLyrics": false,
+        "name": "序曲 (I) (冒険のはじまり)",
+        "playParams": {
+          "id": "i.JL1YX0NSbWYO4Gr",
+          "isLibrary": true,
+          "kind": "song",
+          "reporting": false
+        },
+        "trackNumber": 1
+      }
+    }
+  ],
+  "meta": {
+    "total": 7
+  }
+}
+```
+
+**Note:** Library songs use `library-songs` type and `i.` prefixed IDs. They lack `artwork`, `previews`, `isrc`, and `url` fields present in catalog songs. Use `include: 'catalog'` parameter to get the associated catalog entry with full attributes.
+
+### Pagination
+
+Paginated responses include a `next` field with the URL for the next page. When no more pages exist, `next` is absent. Some responses include `meta.total` with the total count.
+
+---
+
 ## HTTP Status Codes
 
 | Code | Name | Description |

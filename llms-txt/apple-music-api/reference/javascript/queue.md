@@ -49,6 +49,7 @@ console.log(music.queue.items);
 
 - **Type:** `Number`
 - The index position of the `nowPlayingItem` in the `Queue.items` Array
+- Initially `-1` after `setQueue()` before any item is selected via `changeToMediaAtIndex()`
 
 ### previousPlayableItem
 

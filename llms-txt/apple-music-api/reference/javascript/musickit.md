@@ -92,16 +92,29 @@ The playback bit rate of the music player.
 
 The playback states of the music player.
 
-- `MusicKit.PlaybackStates.none` - Player has not attempted to start playback
-- `MusicKit.PlaybackStates.loading` - Loading of MediaItem has begun
-- `MusicKit.PlaybackStates.playing` - Currently playing media
-- `MusicKit.PlaybackStates.paused` - Playback has been paused
-- `MusicKit.PlaybackStates.stopped` - Playback has been stopped
-- `MusicKit.PlaybackStates.ended` - Playback of MediaItem has ended
-- `MusicKit.PlaybackStates.seeking` - Player has started a seek operation
-- `MusicKit.PlaybackStates.waiting` - Playback is delayed pending another operation
-- `MusicKit.PlaybackStates.stalled` - Trying to fetch media data but not received yet
-- `MusicKit.PlaybackStates.completed` - Playback of all MediaItems in queue has ended
+| Value | Name | Description |
+|-------|------|-------------|
+| 0 | `none` | Player has not attempted to start playback |
+| 1 | `loading` | Loading of MediaItem has begun |
+| 2 | `playing` | Currently playing media |
+| 3 | `paused` | Playback has been paused |
+| 4 | `stopped` | Playback has been stopped |
+| 5 | `ended` | Playback of MediaItem has ended |
+| 6 | `seeking` | Player has started a seek operation |
+| 8 | `waiting` | Playback is delayed pending another operation |
+| 9 | `stalled` | Trying to fetch media data but not received yet |
+| 10 | `completed` | Playback of all MediaItems in queue has ended |
+
+**Note:** Value 7 is unused (gap in enum).
+
+**State transitions by operation (runtime-observed on Chrome):**
+
+- `changeToMediaAtIndex`: none(0) → playing(2) → waiting(8) → loading(1) → playing(2)
+- `play()`: paused(3) → playing(2)
+- `pause()`: playing(2) → paused(3)
+- `seekToTime(n)` while paused: paused(3) → seeking(6) → paused(3)
+- `stop()`: playing(2) → paused(3) → seeking(6) → stopped(4)
+- `unauthorize()` while playing: waiting(8) → stopped(4)
 
 ### PlayerRepeatMode
 

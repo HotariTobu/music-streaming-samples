@@ -40,6 +40,8 @@ Core JavaScript API documentation.
 - [Events](reference/javascript/events.md) - Event handling and callbacks
 - [MKError](reference/javascript/mkerror.md) - Error codes and handling
 - [Queue](reference/javascript/queue.md) - Queue management and QueueOptions
+- [DRM and Playback](reference/javascript/drm-and-playback.md) - DRM behavior, network requests, and browser compatibility
+- [Mocking](reference/javascript/mocking.md) - External interfaces to intercept for hermetic testing
 
 ### Web Components
 

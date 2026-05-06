@@ -75,6 +75,15 @@ MusicKit on the Web uses error codes to describe errors that may occur when usin
 
 ---
 
+## Error Behavior by Operation
+
+| Operation | Error Code | Message |
+|---|---|---|
+| `setQueue({ songs: ['invalid-id'] })` | `NOT_FOUND` | `One or more items could not be resolved: invalid-id` |
+| `setQueue({ songs: [] })` | `CONTENT_UNAVAILABLE` | `No playable items for queue` |
+| `skipToNextItem()` at end of queue with `repeatMode=none` | No error thrown | `playbackState` transitions to `completed` (10) |
+| Personalized API (`/v1/me/*`) without authorization | HTTP 403 | (thrown by `api.music()`) |
+
 ## Handling Errors
 
 Errors can be caught when using async methods or by listening to the `mediaPlaybackError` event:
@@ -90,7 +99,28 @@ try {
 }
 
 // Method 2: Listen for playback errors
-music.addEventListener('mediaPlaybackError', (event) => {
-  console.log(event.error.errorCode);
+music.addEventListener('mediaPlaybackError', (error) => {
+  // error: MKError {
+  //   isMKError: true,
+  //   reason: string,          // e.g., "MEDIA_LICENSE", "MEDIA_PLAYBACK"
+  //   description: string,     // mirrors reason (dynamic)
+  //   dialog: undefined,
+  //   data: Object,            // underlying error payload
+  //   name: string,
+  //   message: string,
+  // }
+  console.log(error.reason);
 });
 ```
+
+## mediaPlaybackError Funneling
+
+The public `mediaPlaybackError` event is the single user-facing surface for playback failures. Several internal HLS.js subsystem errors are re-published through it rather than as their own event names:
+
+| Internal (HLS.js) | Re-published as | Trigger |
+|---|---|---|
+| `playbackLicenseError` | `mediaPlaybackError` with reason `MEDIA_LICENSE` | Widevine/FairPlay license acquisition failed |
+| `playbackSessionError` | `mediaPlaybackError` | EME session creation failed |
+| `loadSegmentError` | `mediaPlaybackError` with reason `MEDIA_PLAYBACK` | HLS manifest or segment fetch failed |
+
+Do not subscribe to the internal names — only `mediaPlaybackError` is part of the public API.
